@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>改行を特定の文字に置き換える</title>
+</head>
+<body>
+    <h1>改行を特定の文字に置き換え</h1>
+    
+    <textarea id="inputText" rows="4" cols="50">
+こんにちは
+世界
+どうぞよろしく。
+    </textarea>
+    <br>
+    <button onclick="replaceNewlines()">改行を置き換える</button>
+    
+    <p>変換後のテキスト:</p>
+    <pre id="outputText"></pre>
+
+    <script>
+        function replaceNewlines() {
+            // テキストエリアの内容を取得
+            const inputText = document.getElementById('inputText').value;
+
+            // 改行を特定の文字に置き換え（ここでは「|」に置き換え）
+            const modifiedText = inputText.replace(/\n/g, '↓');
+
+            // 結果を表示
+            document.getElementById('outputText').textContent = modifiedText;
+        }
+    </script>
+</body>
+</html>

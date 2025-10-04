@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang='ja'>
+<head>
+<meta charset="utf-8" />
+<title>Snow Noise</title>
+<meta name='viewport' content='user-scalable=no,width=device-width,initial-scale=1' />
+<style>
+body {
+    margin: 0px;
+    background: #000000;
+}
+#canvas {
+    position: fixed;
+}
+p {
+  overflow-wrap: break-word;
+  margin: 0;
+  padding: 0;
+}
+</style>
+</head>
+<body>
+<p id="redText" style="color: red; position: relative; z-index: 1; padding: 20px;"></p>
+<canvas id="canvas" style="position: fixed; z-index: 2;"></canvas>
+
+<script>
+const redTextElement = document.getElementById('redText');
+
+function typeRandomNumber() {
+    const randomNumber = Math.floor(Math.random() * 10); // 0〜9のランダムな数字
+    redTextElement.innerHTML += randomNumber;
+}
+
+// 0.025秒ごとにランダムな数字を追加
+setInterval(typeRandomNumber, 1);
+
+const canvas = document.getElementById('canvas');
+const ps = window.parent.screen;
+
+// キャンバスをずらすためのマージン分
+const shiftMargin = 0;
+
+// 回転や反転の使用
+const useTransform = true;
+
+// 真面目にノイズを描くサイズ
+const rWidth = 480;
+const rHeight = 320;
+
+// ディスプレイサイズ + ずらすマージン分をキャンバスサイズとして確保
+if (useTransform) {
+    canvas.width = canvas.height = Math.max(ps.width, ps.height) + shiftMargin;
+} else {
+    canvas.width = ps.width + shiftMargin;
+    canvas.height = ps.height + shiftMargin;
+}
+
+onload = function () {
+    drawCanvas();
+    shiftCanvas();
+    // ノイズ更新をランダムな時間間隔で行う処理
+    updateNoiseRepeatedly(3);
+}
+
+function drawCanvas() {
+    const cWidth = canvas.width;
+    const cHeight = canvas.height;
+    const cCtx = canvas.getContext('2d');
+
+    // rWidth x rHeightのサイズ分だけ真面目にノイズを描く
+    for (let x = 0; x < rWidth; x++) {
+        for (let y = 0; y < rHeight; y++) {
+            const n = Math.random() * 256;
+            const gray = Math.floor(n);
+            cCtx.fillStyle = `rgba(${gray}, ${gray}, ${gray}, 0.5)`; // 透明度50%
+            cCtx.fillRect(x, y, 1, 1);
+        }
+    }
+
+    // 真面目に描いた範囲からランダムな位置の1/4サイズをコピーして余白に敷き詰める
+    for (let x = 0; x < cWidth; x += rWidth / 2) {
+        for (let y = 0; y < cHeight; y += rHeight / 2) {
+            if (!(x < rWidth && y < rHeight)) {
+                cCtx.putImageData(cCtx.getImageData(Math.random() * rWidth / 2, Math.random() * rHeight / 2, Math.ceil(rWidth / 2), Math.ceil(rHeight / 2)), x, y);
+            }
+        }
+    }
+}
+
+// ノイズをランダムな時間で更新する関数
+function updateNoiseRepeatedly(count) {
+    if (count > 0) {
+        // 0.5秒〜1秒のランダムな時間でノイズを更新
+        const randomDelay = Math.random() * 500 + 500; // 500msから1500msの間
+
+        setTimeout(() => {
+            generateNoise(); // ノイズ生成
+            updateNoiseRepeatedly(count - 1); // 再帰的に繰り返す
+        }, randomDelay);
+    }
+}
+
+// ホワイトノイズ生成
+let source;
+function generateNoise() {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    const audioCtx = new AudioContext();
+
+    // 10秒分バッファ確保
+    const frameCount = audioCtx.sampleRate * 10;
+    const buffer = audioCtx.createBuffer(1, frameCount, audioCtx.sampleRate);
+    const nowBuffering = buffer.getChannelData(0);
+
+    // 生成
+    for (let i = 0; i < frameCount; i++) {
+        nowBuffering[i] = Math.random() * 2 - 1;
+    }
+
+    source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audioCtx.destination);
+    source.loop = true;
+}
+
+let transformScaleX = 1;
+let transformScaleY = 1;
+let filterInvert = 0;
+
+function shiftCanvas() {
+    window.requestAnimationFrame(shiftCanvas);
+
+    // 位置シフト
+    canvas.style.left = (- Math.random() * shiftMargin) + 'px';
+    canvas.style.top = (- Math.random() * shiftMargin) + 'px';
+
+    if (useTransform) {
+        // 90度単位の回転、左右上下ネガポジ反転も加え、見かけ上のバリエーションを増やす
+        if (Math.random() > .5) transformScaleX *= -1; // 50%の確率で左右反転
+        if (Math.random() > .5) transformScaleY *= -1; // 50%の確率で上下反転
+        const transformRotate = Math.floor(Math.random() * 4) * 90; // 90度単位のランダムな回転
+        canvas.style.transform = 'scale(' + transformScaleX + ', ' + transformScaleY + ') rotate(' + transformRotate + 'deg)';
+        if (Math.random() > .5) {
+            canvas.style.filter = 'invert(' + (filterInvert ^= 1) + ')';
+        }
+    }
+}
+</script>
+</body>
+</html>
